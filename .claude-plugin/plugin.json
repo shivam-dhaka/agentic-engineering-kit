@@ -1,0 +1,15 @@
+{
+  "name": "agentic-engineering-kit",
+  "version": "1.0.0",
+  "description": "Claude Code workflows, agents, and skills for evidence-driven software delivery.",
+  "author": {
+    "name": "Shivam Dhaka"
+  },
+  "license": "MIT",
+  "keywords": [
+    "engineering",
+    "workflows",
+    "review",
+    "testing"
+  ]
+}
