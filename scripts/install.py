@@ -28,7 +28,7 @@ __all__ = [
 ]
 
 KIT_NAME = "agentic-engineering-kit"
-KIT_VERSION = "1.0.0"
+KIT_VERSION = "1.1.0"
 SCHEMA_VERSION = 1
 MANIFEST_NAME = ".agentic-engineering-kit-install.json"
 REQUIRED_FILES = (
@@ -37,6 +37,10 @@ REQUIRED_FILES = (
     "README.md",
     "scripts/install.py",
     "scripts/uninstall.py",
+    "scripts/evidence_marker.py",
+    "scripts/pre_pr_gate.py",
+    "scripts/workflow_state.py",
+    "scripts/worktree_guard.py",
 )
 REQUIRED_DIRECTORIES = ("agents", "commands", "skills", "src")
 OPTIONAL_HOOK_DIRECTORY = "hooks"

@@ -14,6 +14,23 @@ The repository is intentionally readable. Commands describe repeatable workflows
 - `.claude-plugin/plugin.json`: plugin metadata
 - `scripts/`: dependency-free installation and removal tools
 
+## Delivery workflows
+
+The plugin includes a complete path from task intake to a reviewed pull request:
+
+- `/kickoff`: validate a task, collect repository evidence, review a plan, prepare an isolated worktree, and select the standard or dual-loop route.
+- `/research` and `/plan`: produce read-only research and an independently challenged implementation plan.
+- `/worktree`: preflight and, only after explicit approval, create a non-main feature worktree.
+- `/work`: implement an approved plan, run verification, check acceptance criteria, and review the local diff.
+- `/dual-loop`: alternate independent planning, implementation, and review roles with a strict iteration limit.
+- `/bugfix`: reproduce a defect, add a failing test, make the smallest fix, and verify it independently.
+- `/review`: run the six-lens review pipeline already included in the kit.
+- `/ship`: prepare commit, push, and pull-request actions as separate approval-gated steps. It never merges.
+
+Workflow artifacts live under the selected repository's `.agentic/` directory, which should remain uncommitted. The bundled state helper enforces explicit lifecycle transitions and uses same-directory atomic writes. Worktree creation is dry-run-first. Review and acceptance evidence is bound to the exact commit SHA and stored in Git metadata rather than source files.
+
+The supporting agents keep repository research, planning, plan review, implementation, acceptance, and workflow audit as distinct roles. Their reports are evidence for the orchestrating command, not automatic approval.
+
 ## Install
 
 Python 3.10 or newer is required. The installer uses only the Python standard library.
@@ -52,6 +69,8 @@ Hooks are opt-in. A later reinstall preserves the previous hook choice unless it
 python3 scripts/install.py --with-hooks
 python3 scripts/install.py --without-hooks
 ```
+
+The optional pre-tool hook blocks recognized `gh pr create` commands unless both review and acceptance evidence match the current commit. It does not merge, approve, push, or alter repository settings. Restart the host after changing hook installation so its hook registry is reloaded.
 
 The installer records SHA-256 checksums in `.agentic-engineering-kit-install.json`. It refuses to overwrite files it does not own and refuses to replace or remove owned files that were modified after installation. It also rejects unsafe manifest paths and symbolic-link destinations.
 

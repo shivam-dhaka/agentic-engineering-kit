@@ -23,6 +23,8 @@ Pull requests do not run hosted CI automatically. The repository workflow is man
 
 Changes to installation behavior must include tests for conflicts, modified owned files, unsafe paths, dry runs, and round-trip removal where applicable.
 
+Workflow changes must keep command, agent, state-machine, and evidence-marker contracts aligned. Add regression coverage for rejected lifecycle transitions, unsafe worktree inputs, stale evidence, and pull-request command parser variants.
+
 ## Pull requests
 
 - Explain the user-visible outcome and the reason for the change.

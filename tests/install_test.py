@@ -37,6 +37,10 @@ class InstallerTest(unittest.TestCase):
         self._write("README.md", "# Kit\n")
         self._write("scripts/install.py", "install\n")
         self._write("scripts/uninstall.py", "uninstall\n")
+        self._write("scripts/evidence_marker.py", "evidence\n")
+        self._write("scripts/pre_pr_gate.py", "gate\n")
+        self._write("scripts/workflow_state.py", "state\n")
+        self._write("scripts/worktree_guard.py", "worktree\n")
         self._write("agents/reviewer.md", "review\n")
         self._write("commands/review.md", "command\n")
         self._write("skills/review/SKILL.md", "skill\n")
@@ -67,12 +71,39 @@ class InstallerTest(unittest.TestCase):
         self.assertFalse((self.target_root / "skills/review/__pycache__/ignored.pyc").exists())
         self.assertTrue((self.target_root / "commands/review.md").is_file())
         self.assertTrue((self.target_root / "src/review_pipeline.mjs").is_file())
+        self.assertTrue((self.target_root / "scripts/workflow_state.py").is_file())
+        self.assertTrue((self.target_root / "scripts/worktree_guard.py").is_file())
+        self.assertTrue((self.target_root / "scripts/evidence_marker.py").is_file())
+        self.assertTrue((self.target_root / "scripts/pre_pr_gate.py").is_file())
 
         uninstaller.uninstall(self.target_root)
 
         self.assertEqual(unrelated_file.read_text(encoding="utf-8"), "keep\n")
         self.assertTrue(preexisting_directory.is_dir())
         self.assertFalse((self.target_root / installer.MANIFEST_NAME).exists())
+
+    def test_project_source_installs_complete_kickoff_module(self) -> None:
+        installer.install(PROJECT_ROOT, self.target_root, hooks_enabled=True)
+
+        expected_paths = (
+            "commands/kickoff.md",
+            "commands/work.md",
+            "commands/dual-loop.md",
+            "commands/ship.md",
+            "agents/repository-researcher.md",
+            "agents/implementation-worker.md",
+            "agents/acceptance-checker.md",
+            "scripts/workflow_state.py",
+            "scripts/worktree_guard.py",
+            "scripts/evidence_marker.py",
+            "scripts/pre_pr_gate.py",
+            "hooks/hooks.json",
+        )
+        for relative_path in expected_paths:
+            with self.subTest(relative_path=relative_path):
+                self.assertTrue((self.target_root / relative_path).is_file())
+
+        uninstaller.uninstall(self.target_root)
 
     def test_hook_choice_is_opt_in_and_preserved_on_reinstall(self) -> None:
         installer.install(self.source_root, self.target_root, hooks_enabled=True)

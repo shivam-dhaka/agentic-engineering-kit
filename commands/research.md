@@ -1,0 +1,19 @@
+---
+description: Gather read-only repository evidence for a task
+argument-hint: "[task description] [--repo <path>] [--state <workflow-record>]"
+allowed-tools: Read, Glob, Grep, Write, Edit, Bash(git:*), Bash(python3:*)
+---
+
+# /research
+
+Research `$ARGUMENTS` without changing repository or external state.
+
+1. Validate the task and optional repository/state paths. Reject unknown flags, unsafe paths, parent traversal, and paths outside the repository.
+2. If `.agentic/workflow-state.json` is absent, initialize it with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/workflow_state.py" --repo "$REPO" init`. Inspect state with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/workflow_state.py" --repo "$REPO" status`. When status is `initialized`, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/workflow_state.py" --repo "$REPO" transition researching`. When status is `researching`, proceed without a transition. For every other status, stop and report the valid state precondition without writing artifacts or mutating state.
+3. Confirm the repository root, current revision, default branch, and working-tree status using read-only Git operations only. Never fetch, switch branches, alter files, create worktrees, run generators, install dependencies, or contact external services.
+4. Read the smallest relevant set of files. Find analogous behavior, public interfaces, tests, configuration, and dependency boundaries. Ground every conclusion in current file paths and line numbers.
+5. Invoke the named `repository-researcher` agent in read-only mode. Its output is evidence, not authority: verify cited files and reject unsupported conclusions.
+6. Report: desired outcome, observed behavior, likely change locations, existing patterns, relevant tests, constraints, risks, assumptions, and open questions. Separate confirmed observations from inferences.
+7. Save the verified report to `.agentic/research.md`, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/workflow_state.py" --repo "$REPO" transition planning`.
+
+Finish with a compact evidence table. Apart from the ignored research artifact and state transition, do not modify files or present a proposed change as implemented.

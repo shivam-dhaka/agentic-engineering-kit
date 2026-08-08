@@ -1,3 +1,17 @@
 {
-  "hooks": {}
+  "description": "Require current review and acceptance evidence before opening a pull request.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/pre_pr_gate.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -21,3 +21,5 @@ Avoid including credentials, personal data, proprietary source code, or unrelate
 The installer and uninstaller are dependency-free and operate only within the selected target root. Their ownership manifest uses normalized relative paths and SHA-256 checksums. Both tools fail closed when the manifest is invalid, a destination is a symbolic link, an unowned file conflicts, or an owned file changed after installation.
 
 Optional hooks can execute host-supported behavior and therefore require explicit opt-in. Review hook configuration before enabling it.
+
+The pull-request gate is a local safety check, not a substitute for protected branches. It binds review and acceptance records to the current Git commit and blocks recognized pull-request creation commands when either record is absent or stale. Configure repository-side approval and merge restrictions separately.
