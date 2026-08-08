@@ -28,7 +28,7 @@ __all__ = [
 ]
 
 KIT_NAME = "agentic-engineering-kit"
-KIT_VERSION = "1.1.0"
+KIT_VERSION = "1.2.0"
 SCHEMA_VERSION = 1
 MANIFEST_NAME = ".agentic-engineering-kit-install.json"
 REQUIRED_FILES = (

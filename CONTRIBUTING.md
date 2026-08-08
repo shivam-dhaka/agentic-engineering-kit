@@ -23,7 +23,9 @@ Pull requests do not run hosted CI automatically. The repository workflow is man
 
 Changes to installation behavior must include tests for conflicts, modified owned files, unsafe paths, dry runs, and round-trip removal where applicable.
 
-Workflow changes must keep command, agent, state-machine, and evidence-marker contracts aligned. Add regression coverage for rejected lifecycle transitions, unsafe worktree inputs, stale evidence, and pull-request command parser variants.
+Workflow changes must keep command, agent, lifecycle-graph, local-history, activity-log, and evidence-marker contracts aligned. Workflow records and other `.agentic/` artifacts are local working files and must not be committed. Keep phase recovery graph-driven: an illegal transition must leave the recorded state unchanged, while a deliberate `--force` recovery must be exceptional and visible in structured local history. Activity logging is best effort and must never replace durable state or evidence.
+
+Add regression coverage for legal and rejected lifecycle transitions, deterministic graph queries, unchanged state after a rejected request, history for accepted and forced recovery transitions, no activity event after a rejected request, unsafe worktree inputs, stale evidence, and pull-request command parser variants.
 
 ## Pull requests
 

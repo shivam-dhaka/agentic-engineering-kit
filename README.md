@@ -27,7 +27,13 @@ The plugin includes a complete path from task intake to a reviewed pull request:
 - `/review`: run the six-lens review pipeline already included in the kit.
 - `/ship`: prepare commit, push, and pull-request actions as separate approval-gated steps. It never merges.
 
-Workflow artifacts live under the selected repository's `.agentic/` directory, which should remain uncommitted. The bundled state helper enforces explicit lifecycle transitions and uses same-directory atomic writes. Worktree creation is dry-run-first. Review and acceptance evidence is bound to the exact commit SHA and stored in Git metadata rather than source files.
+Workflow artifacts live under the selected repository's `.agentic/` directory and must remain uncommitted. The bundled state helper records a queryable lifecycle graph, enforces only declared transitions, serializes concurrent writers with a local advisory lock, and uses same-directory atomic writes. Use `workflow_state.py transitions` to inspect the graph or the allowed next phases from a recorded phase. Each accepted transition adds structured local history to the workflow record. A best-effort local activity log may also record completed phase changes for troubleshooting; it is not approval evidence and a logging failure must not turn a completed state write into a failed workflow.
+
+The resume route is driven by the recorded phase and the declared graph, rather than by reconstructing progress from conversation history. Recovery is explicit: commands must select a legal recovery transition and record why. The `--force` option exists only for carefully reviewed recovery from an already recorded `blocked` phase into a non-delivery phase; it cannot reopen completed or cancelled work or jump into shipping. It records that exceptional choice in local history. Commands must not use `--force` as a shortcut around evidence, review, acceptance, or delivery safeguards.
+
+Version 2 workflow records use structured transition history. The runtime can still read compatible version 1 records created by earlier kit versions and normalizes them in memory; the next successful transition writes the record in version 2 format. Legacy recovery jumps that would bypass the current delivery safeguards are rejected for manual inspection.
+
+State transfer into a worktree is a snapshot handoff. After it succeeds, workflow commands treat only the worktree copy as active and must not advance the source copy.
 
 The supporting agents keep repository research, planning, plan review, implementation, acceptance, and workflow audit as distinct roles. Their reports are evidence for the orchestrating command, not automatic approval.
 
@@ -73,6 +79,8 @@ python3 scripts/install.py --without-hooks
 The optional pre-tool hook blocks recognized `gh pr create` commands unless both review and acceptance evidence match the current commit. It does not merge, approve, push, or alter repository settings. Restart the host after changing hook installation so its hook registry is reloaded.
 
 The installer records SHA-256 checksums in `.agentic-engineering-kit-install.json`. It refuses to overwrite files it does not own and refuses to replace or remove owned files that were modified after installation. It also rejects unsafe manifest paths and symbolic-link destinations.
+
+The workflow runtime, including the lifecycle graph helper, is installed automatically with every standard installation. Hooks remain optional.
 
 ## Uninstall
 

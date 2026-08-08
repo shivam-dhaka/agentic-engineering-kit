@@ -85,6 +85,11 @@ class InstallerTest(unittest.TestCase):
     def test_project_source_installs_complete_kickoff_module(self) -> None:
         installer.install(PROJECT_ROOT, self.target_root, hooks_enabled=True)
 
+        manifest = installer.load_manifest(self.target_root, required=True)
+        self.assertIsNotNone(manifest)
+        assert manifest is not None
+        self.assertEqual("1.2.0", manifest.version)
+
         expected_paths = (
             "commands/kickoff.md",
             "commands/work.md",
