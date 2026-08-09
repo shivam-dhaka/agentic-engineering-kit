@@ -17,6 +17,7 @@ EXPECTED_SKILLS = {
     "code-quality",
     "error-handling",
     "freeze",
+    "graph-workflow-design",
     "mermaid",
     "security-practices",
     "technical-discovery",
