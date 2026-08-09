@@ -46,6 +46,64 @@ TRANSITION_COMMANDS = (
     "worktree",
 )
 ALLOWED_COLORS = {"red", "magenta", "green", "cyan", "blue", "yellow"}
+BLOCKED_RECOVERY_FRAGMENT = "only for reviewed recovery from a recorded `blocked` phase"
+KICKOFF_BLOCKED_ROUTE_FRAGMENT = (
+    "an unforced return to the phase the workflow was blocked from"
+)
+
+PHASE_MENTION_PATTERN = re.compile(
+    r"\b(?:from|when status is)\s+`([a-z_]+)`", re.IGNORECASE
+)
+TRANSITION_TARGET_PATTERN = re.compile(r"\btransition\s+(?:to\s+)?`?([a-z_]+)`?")
+CLAUSE_BOUNDARY_PATTERN = re.compile(r"[.;](?:\s|$)")
+RESUME_STEP_PATTERN = re.compile(r"From `([a-z_]+)`.*?continue at Step (\d+)")
+
+
+def extract_transition_pairs(content: str) -> list[tuple[str, str]]:
+    """Pair each claimed current phase with the transition target named in the
+    same clause, so callers can check the *edge* is legal, not just that the
+    target is a known phase name. Deliberately conservative: a pair is only
+    emitted when a `from `<phase>`` / `when status is `<phase>`` mention is
+    followed, before the next clause boundary or the next phase mention,
+    by an explicit `transition [to] `<target>`` — otherwise it is skipped
+    rather than guessed. A `--force` mention anywhere in that clause exempts
+    it, since forced recoveries are legal outside the normal transition map.
+    """
+    pairs: list[tuple[str, str]] = []
+    for mention in PHASE_MENTION_PATTERN.finditer(content):
+        phase = mention.group(1)
+        start = mention.end()
+        next_mention = PHASE_MENTION_PATTERN.search(content, start)
+        limit = next_mention.start() if next_mention else len(content)
+        boundary = CLAUSE_BOUNDARY_PATTERN.search(content, start)
+        if boundary:
+            limit = min(limit, boundary.end())
+        window = content[start:limit]
+        if "--force" in window:
+            continue
+        target_match = TRANSITION_TARGET_PATTERN.search(window)
+        if target_match:
+            pairs.append((phase, target_match.group(1)))
+    return pairs
+
+
+def extract_resume_steps(content: str) -> dict[str, int]:
+    """Map each phase named in a `From `<phase>`, ... continue at Step <n>`
+    resume sentence to the step number in the SAME sentence, so a phase/step
+    swap in the prose is caught instead of the two facts being checked
+    independently.
+    """
+    return {
+        phase: int(step)
+        for phase, step in RESUME_STEP_PATTERN.findall(content)
+    }
+
+
+def _line_containing(content: str, needle: str) -> str | None:
+    for line in content.splitlines():
+        if needle in line:
+            return line
+    return None
 
 
 def load_workflow_state():
@@ -194,6 +252,97 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("continue at Step 6", work)
         self.assertIn("continue at Step 4", dual_loop)
         self.assertIn("continue at Step 5", dual_loop)
+
+    def test_transition_pair_extractor_heuristic_is_pinned(self) -> None:
+        fixture = (
+            "From `researching`, transition `committed` immediately. "
+            "From `implementing`, do not transition; unrelated text follows. "
+            "When status is `initialized`, transition to `researching` first. "
+            "From `blocked`, transition to `planning` only with `--force` recorded."
+        )
+        self.assertEqual(
+            extract_transition_pairs(fixture),
+            [("researching", "committed"), ("initialized", "researching")],
+        )
+        workflow_state = load_workflow_state()
+        self.assertNotIn("committed", workflow_state.TRANSITIONS["researching"])
+        self.assertIn("researching", workflow_state.TRANSITIONS["initialized"])
+
+    def test_documented_transition_edges_are_legal(self) -> None:
+        workflow_state = load_workflow_state()
+        found_any_pair = False
+        for command in TRANSITION_COMMANDS:
+            content = (ROOT / "commands" / f"{command}.md").read_text(encoding="utf-8")
+            for phase, target in extract_transition_pairs(content):
+                found_any_pair = True
+                self.assertIn(
+                    phase,
+                    workflow_state.TRANSITIONS,
+                    f"/{command} claims an unknown current phase `{phase}`",
+                )
+                self.assertIn(
+                    target,
+                    workflow_state.TRANSITIONS[phase],
+                    f"/{command} documents an illegal edge: {phase} -> {target}",
+                )
+        self.assertTrue(
+            found_any_pair, "extractor found no phase/target pairs across any command"
+        )
+
+    def test_resume_routes_pair_phase_with_correct_step(self) -> None:
+        work = (ROOT / "commands" / "work.md").read_text(encoding="utf-8")
+        dual_loop = (ROOT / "commands" / "dual-loop.md").read_text(encoding="utf-8")
+        self.assertEqual(
+            extract_resume_steps(work),
+            {
+                "worktree_ready": 2,
+                "implementing": 2,
+                "implementation_review": 5,
+                "accepting": 6,
+            },
+        )
+        self.assertEqual(
+            extract_resume_steps(dual_loop),
+            {
+                "worktree_ready": 3,
+                "implementing": 3,
+                "implementation_review": 4,
+                "accepting": 5,
+            },
+        )
+
+    def test_blocked_recovery_routes_are_documented(self) -> None:
+        kickoff = (ROOT / "commands" / "kickoff.md").read_text(encoding="utf-8")
+        self.assertIn(KICKOFF_BLOCKED_ROUTE_FRAGMENT, kickoff)
+        for command in COMMANDS:
+            content = (ROOT / "commands" / f"{command}.md").read_text(encoding="utf-8")
+            if "--force" in content:
+                self.assertIn(
+                    BLOCKED_RECOVERY_FRAGMENT,
+                    content,
+                    f"/{command} mentions --force without the reviewed-recovery sentence",
+                )
+
+    def test_workflow_auditor_gates_worktree_ready_in_plan_and_dual_loop(self) -> None:
+        plan = (ROOT / "commands" / "plan.md").read_text(encoding="utf-8")
+        dual_loop = (ROOT / "commands" / "dual-loop.md").read_text(encoding="utf-8")
+
+        plan_step = _line_containing(plan, "/worktree")
+        self.assertIsNotNone(plan_step)
+        assert plan_step is not None
+        self.assertIn("workflow-auditor", plan_step)
+        self.assertLess(
+            plan_step.index("workflow-auditor"), plan_step.index("/worktree")
+        )
+
+        dual_loop_step = _line_containing(dual_loop, "transition to `worktree_ready`")
+        self.assertIsNotNone(dual_loop_step)
+        assert dual_loop_step is not None
+        self.assertIn("workflow-auditor", dual_loop_step)
+        self.assertLess(
+            dual_loop_step.index("workflow-auditor"),
+            dual_loop_step.index("transition to `worktree_ready`"),
+        )
 
 
 if __name__ == "__main__":
