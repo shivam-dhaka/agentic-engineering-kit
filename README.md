@@ -21,7 +21,9 @@ The repository is intentionally readable. Commands describe repeatable workflows
 - `scripts/`: dependency-free installation and removal tools
 - `examples/`: a worked walkthrough of the delivery workflow, not installed by the plugin
 
-See [examples/](examples/README.md) for a complete annotated run.
+See [examples/](examples/README.md) for a complete annotated run, and
+[examples/captured-run.md](examples/captured-run.md) for a literal captured
+transcript of the same runtime.
 
 ## Delivery workflows
 

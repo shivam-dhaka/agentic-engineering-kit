@@ -7,7 +7,20 @@ pagination to `GET /v1/widgets` in an imaginary "widget-catalog-service".
 **This directory is documentation, not code.** It is not part of the
 installed plugin (`scripts/install.py` only copies `agents/`, `commands/`,
 `skills/`, `src/`, the required top-level files, and `hooks/` when opted in —
-see the main [README](../README.md#what-is-included)). Nothing here runs.
+see the main [README](../README.md#what-is-included)). Nothing here runs,
+with one exception: [`capture_demo.py`](capture_demo.py), which regenerates
+[`captured-run.md`](captured-run.md) by driving the real
+`scripts/workflow_state.py` against a throwaway git repository in a
+temporary directory. It never touches this repository itself.
+
+## A captured run
+
+[`captured-run.md`](captured-run.md) is the literal counterpart to the
+annotated narrative below: every command, and every line of output, is
+copy-pasted from a real execution, not written by hand. This document is a
+readable story about a full delivery lifecycle, condensed for exposition;
+`captured-run.md` is the same lifecycle stripped of narrative, including the
+refused transitions a story would normally skip past.
 
 **Everything marked "illustrative transcript" below is a condensed,
 hand-written narrative, not literal tool output.** Where the doc claims an
